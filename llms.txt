@@ -1,0 +1,11 @@
+# Parallels-Entfrierer
+
+> Windows-Hilfe für blockierte Klicks bei Parallels Client RAS: Die unsichtbare Hintergrundfläche der Sitzung wird klickdurchlässig. Version 0.2.0.
+
+- [Anleitung und Hinweise für die IT](README.md)
+- [Bug report (English)](BUGREPORT.md)
+- [Bedienung für Agenten](SKILL.md)
+- [Fenster und Eingabe](src/Desktop.cs)
+- [Ablauf und Protokoll](src/Recovery.cs)
+- [Tray und Autostart](src/Tray.cs)
+- [Tests](tests/Run.ps1)

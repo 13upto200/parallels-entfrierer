@@ -1,0 +1,12 @@
+TODO.md
+BRIEF.md
+LOCK*.txt
+LOCK*.json
+_archive/
+*.log
+*.jsonl
+*.tmp
+*.exe
+*.pdb
+*.dll
+*.user
