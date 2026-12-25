@@ -1,11 +1,23 @@
 # Parallels-Entfrierer
 
-> Windows-Hilfe für blockierte Klicks bei Parallels Client RAS: Die unsichtbare Hintergrundfläche der Sitzung wird klickdurchlässig. Version 0.2.0.
+> Windows utility (version 0.2.0, MIT) that prevents the invisible Parallels Client (RAS) session backdrop window (`TSClient.exe`, class `RAIL_WINDOW`, title `{GUID}_MemshellMSBkg (remote)`) from intercepting local desktop and taskbar clicks on Windows 11 by setting `WS_EX_TRANSPARENT`. No network calls (verified in source), no administrator rights required, built-in Windows PowerShell 5.1 / .NET Framework / WSH only.
 
-- [Anleitung und Hinweise für die IT](README.md)
-- [Bug report (English)](BUGREPORT.md)
-- [Bedienung für Agenten](SKILL.md)
-- [Fenster und Eingabe](src/Desktop.cs)
-- [Ablauf und Protokoll](src/Recovery.cs)
-- [Tray und Autostart](src/Tray.cs)
-- [Tests](tests/Run.ps1)
+Repository: https://github.com/13upto200/parallels-entfrierer
+Contact: kontakt@lukas-geiger-ai.de (replies as soon as possible)
+
+## Documentation
+
+- [README (English)](README.md): overview, cause, sequence diagram, usage, IT notes, CLI
+- [README (Deutsch)](README_de.md): deutsche Anleitung, Ursache, Sequenzdiagramm und Hinweise für die IT
+- [Bug report (English)](BUGREPORT.md): technical report for Parallels Support (Client 19.4.3 build 25221, Windows 11, KB 130154)
+- [Agent skill (English)](SKILL.en.md): CLI diagnostic and recovery steps
+- [Agent skill (Deutsch)](SKILL.md): Bedienung für Agenten
+- [License (MIT)](LICENSE): MIT License, Copyright (c) 2026 Lukas Geiger
+
+## Source and tests
+
+- [Window detection and Win32 calls](src/Desktop.cs): `ReleaseBackdrop`, `IsBackdrop`, `LetThrough`, client path verification
+- [Recovery flow and local logging](src/Recovery.cs): `Diagnose`, `Once`, `Watch`, `%LOCALAPPDATA%\ParallelsEntfrierer\diagnose.jsonl`
+- [System tray and HKCU autostart](src/Tray.cs): `TrayApp`, `Autostart`, `Ctrl + Alt + F9` hotkey
+- [PowerShell entry point](ParallelsEntfrierer.ps1): `-Tray`, `-Once`, `-Diagnose`, `-DryRun`, `-Status`, `-Json`, `-Autostart An|Aus`
+- [Isolated desktop test suite](tests/Run.ps1): PowerShell 5.1 runner compiling `tests/Checks.cs`

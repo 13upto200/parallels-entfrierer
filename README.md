@@ -1,66 +1,90 @@
 # Parallels-Entfrierer
 
-Beim Arbeiten mit Parallels Client (RAS) lassen sich Desktop und Taskleiste plötzlich nicht mehr anklicken, der Mauszeiger zeigt einen Ladekreis. Die Parallels-Fenster funktionieren weiter. Dieses kleine Windows-Programm verhindert das.
+**English** | [Deutsch](README_de.md)
 
-*English summary and bug report for Parallels: [BUGREPORT.md](BUGREPORT.md)*
+[![License: MIT](https://img.shields.io/github/license/13upto200/parallels-entfrierer)](LICENSE)
+[![Last Commit](https://img.shields.io/github/last-commit/13upto200/parallels-entfrierer)](https://github.com/13upto200/parallels-entfrierer/commits/main)
+[![GitHub Issues](https://img.shields.io/github/issues/13upto200/parallels-entfrierer)](https://github.com/13upto200/parallels-entfrierer/issues)
 
-## Ursache
+When working with Parallels Client (RAS) on Windows, the local desktop and taskbar can suddenly stop accepting mouse clicks while the mouse cursor shows a busy circle. The Parallels windows keep working. This small Windows utility prevents that.
 
-Der Server schickt auch den Hintergrund der Sitzung als eigenes Fenster an den Client. Es ist durchsichtig und so groß wie der Bildschirm. Kommt es nach vorn, liegt es über Desktop und Taskleiste und fängt jeden Klick ab, auch wenn alle Parallels-Fenster minimiert sind. Auf einem Bildschirmfoto sieht alles normal aus.
+*Detailed technical bug report for Parallels Support: [BUGREPORT.md](BUGREPORT.md)*
 
-| Merkmal | Wert |
+## Cause
+
+The server sends the session background as its own window to the client. It is fully transparent and covers the entire screen. When it moves to the front, it sits over the desktop and taskbar and swallows every click, even when all Parallels windows are minimized. A screenshot looks normal.
+
+| Property | Value |
 | --- | --- |
-| Prozess | `TSClient.exe` |
-| Fensterklasse | `RAIL_WINDOW` |
-| Fenstertitel | `{GUID}_MemshellMSBkg (remote)` |
-| Größe | ganzer Bildschirm, ohne Rahmen, nicht „immer im Vordergrund“ |
+| Process | `TSClient.exe` |
+| Window class | `RAIL_WINDOW` |
+| Window title | `{GUID}_MemshellMSBkg (remote)` |
+| Size | Full screen, frameless, not topmost |
 
-Gemessen am 20.12.2026 an einem echten Hänger mit Parallels Client für Windows 19.4.3 (Build 25221) unter Windows 11: Vor dem Eingriff traf ein Klick an vier von vier Punkten dieses Fenster, danach an keinem. Desktop und Taskleiste reagierten sofort wieder.
+Measured on 2026-12-20 during a real freeze with Parallels Client for Windows 19.4.3 (build 25221) on Windows 11: before intervention, a click hit this window at four out of four test points; afterwards, at none. Desktop and taskbar responded again immediately.
 
-## Was das Programm tut
+## How it works
 
-Es sieht jede Sekunde nach, ob dieses Fenster da ist, und macht es klickdurchlässig (`WS_EX_TRANSPARENT`). Mehr ändert es von selbst nicht:
+```mermaid
+sequenceDiagram
+    participant User as User Click
+    participant Win as Desktop / Taskbar
+    participant RAS as TSClient.exe RAIL_WINDOW
+    participant Tool as Parallels-Entfrierer
 
-- Es schließt, verschiebt und minimiert kein Fenster und meldet keine Sitzung ab.
-- Es baut keine Netzwerkverbindung auf und braucht keine Administratorrechte.
-- Es ändert keine Parallels-Einstellung. In die Registrierung schreibt es nur, wenn du den Autostart einschaltest (ein Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
-- Es prüft, dass das Fenster zu `TSClient.exe` aus dem Programmordner von Parallels gehört. Den Titel vergleicht es nur und speichert ihn nicht.
+    RAS->>Win: Transparent full-screen backdrop comes to front
+    User->>RAS: Click is intercepted
+    Tool->>RAS: Checks every 1 s (path, class, title regex, layered flag)
+    Tool->>RAS: Sets WS_EX_TRANSPARENT
+    User->>Win: Click passes through to desktop and taskbar
+```
 
-Die entscheidende Stelle ist `ReleaseBackdrop` in [src/Desktop.cs](src/Desktop.cs).
+The utility checks once per second whether this window is present and makes it click-through (`WS_EX_TRANSPARENT`). It does not change anything else on its own:
 
-## Benutzen
+- It does not close, move, or minimize any window, and does not log off any session.
+- It makes no network connections (verified in source under `src/` and `ParallelsEntfrierer.ps1`) and requires no administrator rights.
+- It does not change any Parallels setting. It only writes to the registry when you enable autostart (one entry under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
+- It verifies that the window belongs to `TSClient.exe` inside the Parallels installation folder. Window titles are only matched in memory and never stored.
 
-1. Ordner herunterladen und an einem festen Ort ablegen.
-2. `Parallels-Entfrierer-Tray.vbs` doppelklicken. Neben der Uhr erscheint ein Info-Symbol.
-3. Auf Wunsch per Rechtsklick **Mit Windows starten** einschalten.
+The core logic is `ReleaseBackdrop` in [src/Desktop.cs](src/Desktop.cs).
 
-Nötig ist nur, was Windows mitbringt: Windows PowerShell 5.1, .NET Framework und Windows Script Host. Wo Skripte gesperrt sind, muss die IT den Start erlauben.
+## Usage
 
-**Wenn es trotzdem hängt:** Maustasten loslassen und **Strg + Alt + F9** drücken, auf manchen Laptops zusätzlich Fn. Das Programm löst dann auch eine festhängende Mausbindung und gibt den Fokus an die Taskleiste. Diese beiden Schritte sind Vorsorge und noch an keinem echten Hänger belegt.
+1. Download the folder and place it in a permanent location.
+2. Double-click `Parallels-Entfrierer-Tray.vbs`. An info icon appears in the system tray next to the clock.
+3. Optionally right-click the icon and enable **Mit Windows starten** (Start with Windows).
 
-**Entfernen:** Autostart im Menü ausschalten, **Entfrierer beenden** wählen, Ordner löschen. Das Protokoll liegt in `%LOCALAPPDATA%\ParallelsEntfrierer`.
+Only built-in Windows components are required: Windows PowerShell 5.1, .NET Framework, and Windows Script Host. Where scripts are restricted by policy, IT must allow execution.
 
-## Für die IT
+**If input still freezes:** release all mouse buttons and press **Ctrl + Alt + F9** (on some laptops, add Fn). The tool then also releases a stuck mouse capture and returns focus to the taskbar. Those two fallback steps are precautionary and have not yet been verified on a real freeze.
 
-Das Programm ist ein Pflaster auf dem einzelnen Rechner. Beheben lässt sich der Fehler nur in Parallels.
+**Uninstall:** disable autostart in the tray menu, choose **Entfrierer beenden** (Exit), and delete the folder. Local logs are stored in `%LOCALAPPDATA%\ParallelsEntfrierer`.
 
-- **Version prüfen:** Beobachtet wurde er mit Client 19.4.3. Ob eine neuere Version ihn behebt, ist nicht bekannt. In den [Versionshinweisen zu RAS 21](https://kb.parallels.com/en/131037) war bis zum 20.12.2026 kein Eintrag zu finden, der genau diesen Fall nennt.
-- **Verwandter Fall:** [KB 130154](https://kb.parallels.com/en/130154) beschreibt unsichtbare Fenster im RemoteApp-Modus und den Schalter `EnableRemoteAppFixes` unter `MemShell` auf dem Sitzungshost. Ob er hier hilft, ist nicht geprüft.
-- **Melden:** [BUGREPORT.md](BUGREPORT.md) ist ein fertiger englischer Text für den Support von Parallels.
-- **Selbst nachmessen:** `.\ParallelsEntfrierer.ps1 -Diagnose` ändert nichts und nennt das Programm, das über der Taskleiste liegt.
+## For IT
 
-## Prüfen
+This tool is a local workaround on the affected workstation. The root cause can only be fixed in Parallels.
+
+- **Check version:** observed on Client 19.4.3. Whether a newer release resolves it is unknown. In the [RAS 21 release notes](https://kb.parallels.com/en/131037), no entry describing this exact case was found as of 2026-12-20.
+- **Related article:** [KB 130154](https://kb.parallels.com/en/130154) describes invisible windows in RemoteApp mode and the `EnableRemoteAppFixes` flag under `MemShell` on the session host. Whether it helps here has not been tested.
+- **Report upstream:** [BUGREPORT.md](BUGREPORT.md) provides a ready-to-send English report for Parallels Support.
+- **Measure locally:** `.\ParallelsEntfrierer.ps1 -Diagnose` makes no changes and reports which program sits over the taskbar.
+
+## Testing and CLI
 
 ```powershell
 .\tests\Run.ps1
 .\ParallelsEntfrierer.ps1 -Status
+.\ParallelsEntfrierer.ps1 -Diagnose -Json
+.\ParallelsEntfrierer.ps1 -Once
 .\ParallelsEntfrierer.ps1 -Autostart An
+.\ParallelsEntfrierer.ps1 -Autostart Aus
 ```
 
-Die Tests benutzen eigene Fenster auf einem getrennten Windows-Desktop.
+Tests run against synthetic windows on an isolated Windows desktop and do not touch the user's input desktop. For agent-assisted diagnostics, see [SKILL.en.md](SKILL.en.md) ([Deutsch](SKILL.md)) and [llms.txt](llms.txt).
 
-## Hinweise
+## Notes
 
-Lizenz: [MIT](LICENSE). Das Projekt gehört nicht zu Parallels. Parallels ist eine Marke der Parallels International GmbH.
-
-Idee & Abnahme: Geiger · Code und Text: LLM-gestützt
+- **License:** [MIT](LICENSE)
+- **Contact:** `kontakt@lukas-geiger-ai.de` (replies as soon as possible) or [GitHub Issues](https://github.com/13upto200/parallels-entfrierer/issues)
+- **Affiliation:** This project is not affiliated with Parallels. Parallels is a trademark of Parallels International GmbH.
+- **Attribution:** Idea & acceptance: Geiger · Code and text: LLM-assisted
